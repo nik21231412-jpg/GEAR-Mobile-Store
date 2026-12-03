@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111318"><meta name="description" content="Магазин компьютерной периферии">
+  <title>GEAR — компьютерная периферия</title>
+  <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="GEAR"><span class="brand-mark">G</span><span>GEAR<span class="brand-dot">.</span></span></a>
+    <button class="icon-btn" id="searchToggle" aria-label="Поиск">⌕</button>
+    <button class="icon-btn cart-head" id="cartTop" aria-label="Корзина">▢<i id="cartCount">0</i></button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy"><span class="eyebrow">ТЕХНИКА ДЛЯ ТВОЕГО СЕТАПА</span>
+        <h1>Собери свой<br><em>идеальный</em> сетап.</h1>
+        <p>Периферия, которая делает каждое нажатие точнее.</p>
+        <button class="primary-btn" id="heroShop">Смотреть каталог <span>↗</span></button>
+      </div>
+      <div class="hero-art"><div class="orb"></div><div class="hero-keyboard">⌨</div><span class="art-label">LEVEL UP<br>YOUR SETUP</span></div>
+    </section>
+
+    <section class="search-panel" id="searchPanel"><input id="searchInput" type="search" placeholder="Найти клавиатуру, мышь, наушники..."><button id="clearSearch">✕</button></section>
+    <section class="section-head" id="catalog"><div><span class="eyebrow">ВЫБИРАЙ СВОЁ</span><h2>Каталог</h2></div><button class="text-btn" id="manageOpen">Мои товары <span>＋</span></button></section>
+    <nav class="categories" id="categories">
+      <button class="chip active" data-cat="Все">Все товары</button><button class="chip" data-cat="Клавиатуры">Клавиатуры</button><button class="chip" data-cat="Мыши">Мыши</button><button class="chip" data-cat="Наушники">Наушники</button><button class="chip" data-cat="Коврики">Коврики</button><button class="chip" data-cat="Аксессуары">Аксессуары</button>
+    </nav>
+    <div class="results-line"><span id="resultsCount">Подборка товаров</span><button id="sortBtn">Сначала популярные⌄</button></div>
+    <section class="product-grid" id="productGrid"></section>
+    <section class="empty-state hidden" id="emptyState"><div>⌕</div><h3>Ничего не найдено</h3><p>Попробуй изменить запрос или категорию.</p></section>
+    <section class="promo"><div><span class="eyebrow">ТВОЙ СЕТАП — ТВОИ ПРАВИЛА</span><h2>Мелочи решают всё.</h2><p>Подбери детали, которые подходят именно тебе.</p></div><span class="promo-symbol">✳</span></section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="home"><span>⌂</span>Главная</button>
+    <button class="nav-item" data-tab="favorites"><span>♡</span>Избранное</button>
+    <button class="nav-item" data-tab="cart"><span>▢</span>Корзина</button>
+    <button class="nav-item" data-tab="profile"><span>◉</span>Профиль</button>
+  </nav>
+
+  <div class="overlay hidden" id="overlay"></div>
+  <aside class="drawer" id="cartDrawer">
+    <div class="drawer-head"><div><span class="eyebrow">ТВОЙ ВЫБОР</span><h2>Корзина</h2></div><button class="close-btn" data-close>✕</button></div>
+    <div id="cartItems" class="cart-items"></div><div class="cart-footer"><div><span>Итого</span><strong id="cartTotal">0 ₽</strong></div><button class="primary-btn full" id="checkout">Оформить заказ <span>↗</span></button><p class="fineprint">Демонстрационный магазин — заказ никуда не отправляется.</p></div>
+  </aside>
+
+  <section class="modal hidden" id="productModal"><button class="close-btn modal-close" data-close>✕</button><div id="productDetail"></div></section>
+  <section class="modal manage-modal hidden" id="manageModal">
+    <button class="close-btn modal-close" data-close>✕</button><span class="eyebrow">ЛОКАЛЬНОЕ УПРАВЛЕНИЕ</span><h2>Добавить товар</h2>
+    <p class="manage-note">Товары, добавленные здесь, сохраняются в браузере этого устройства. Чтобы они появились у всех посетителей сайта, добавь их в <b>products.js</b> и загрузи изменения на GitHub.</p>
+    <form id="productForm">
+      <label>Название<input name="name" required placeholder="Например, Nova Pro X"></label>
+      <div class="form-row"><label>Цена, ₽<input name="price" type="number" min="1" required placeholder="5990"></label><label>Категория<select name="category"><option>Клавиатуры</option><option>Мыши</option><option>Наушники</option><option>Коврики</option><option>Аксессуары</option></select></label></div>
+      <label>Описание<textarea name="description" rows="3" placeholder="Расскажи о товаре..."></textarea></label>
+      <label>Фотография<input name="image" type="file" accept="image/*"></label>
+      <button class="primary-btn full" type="submit">Сохранить товар <span>＋</span></button>
+    </form>
+    <div class="manage-actions"><button class="outline-btn" id="exportProducts">Экспортировать мои товары (JSON)</button><button class="danger-btn" id="resetProducts">Сбросить локальные товары</button></div>
+  </section>
+  <div class="toast" id="toast"></div>
+  <script src="products.js"></script><script src="app.js"></script>
+</body></html>

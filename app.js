@@ -1,0 +1,41 @@
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const money=n=>new Intl.NumberFormat("ru-RU").format(n)+" ₽";
+const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+let localProducts=load("gear_custom_products",[]), products=[...localProducts,...(window.DEFAULT_PRODUCTS||[])];
+let cart=load("gear_cart",[]), favorites=load("gear_favorites",[]), category="Все", query="", sort="popular";
+const save=()=>{localStorage.setItem("gear_cart",JSON.stringify(cart));localStorage.setItem("gear_favorites",JSON.stringify(favorites));localStorage.setItem("gear_custom_products",JSON.stringify(localProducts))};
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){let t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1900)}
+function imageHTML(p,cls=""){return p.image?`<img class="${cls}" src="${safe(p.image)}" alt="${safe(p.name)}" onerror="this.style.display='none'">`:`<div class="product-placeholder ${cls}">${p.icon||"✳"}</div>`}
+function render(){
+ let list=products.filter(p=>(category==="Все"||p.category===category)&&(`${p.name} ${p.category} ${p.description}`).toLowerCase().includes(query.toLowerCase()));
+ if(sort==="cheap")list.sort((a,b)=>a.price-b.price);if(sort==="expensive")list.sort((a,b)=>b.price-a.price);
+ $("#resultsCount").textContent=`Найдено товаров: ${list.length}`;
+ $("#productGrid").innerHTML=list.map(p=>`<article class="product-card"><div class="product-image" data-open="${safe(p.id)}">${imageHTML(p)}<button class="heart ${favorites.includes(p.id)?"liked":""}" data-fav="${safe(p.id)}">♥</button></div><div class="product-info"><div class="product-category">${safe(p.category)}</div><div class="product-name" data-open="${safe(p.id)}">${safe(p.name)}</div><div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-btn" data-add="${safe(p.id)}">＋</button></div></div></article>`).join("");
+ $("#emptyState").classList.toggle("hidden",list.length>0);$("#productGrid").classList.toggle("hidden",list.length===0);updateCartCount();
+}
+function updateCartCount(){$("#cartCount").textContent=cart.reduce((n,x)=>n+x.qty,0)}
+function openCart(){renderCart();$("#overlay").classList.remove("hidden");$("#cartDrawer").classList.add("open")}
+function closeAll(){$("#overlay").classList.add("hidden");$("#cartDrawer").classList.remove("open");$$(".modal").forEach(x=>x.classList.add("hidden"))}
+function renderCart(){
+ let total=0;$("#cartItems").innerHTML=cart.map(item=>{let p=products.find(x=>x.id===item.id);if(!p)return"";total+=p.price*item.qty;return `<div class="cart-row"><div class="cart-thumb">${p.image?`<img src="${safe(p.image)}" style="width:100%;height:100%;object-fit:cover;border-radius:12px">`:p.icon||"✳"}</div><div class="cart-row-info"><b>${safe(p.name)}</b><small>${money(p.price)}</small><div class="qty"><button data-qty="${p.id}" data-delta="-1">−</button>${item.qty}<button data-qty="${p.id}" data-delta="1">＋</button></div></div></div>`}).join("")||'<p class="detail-description">Корзина пока пустая. Самое время выбрать что-нибудь для сетапа.</p>';
+ $("#cartTotal").textContent=money(total);updateCartCount();
+}
+function addCart(id){let x=cart.find(x=>x.id===id);x?x.qty++:cart.push({id,qty:1});save();updateCartCount();toast("Добавлено в корзину")}
+function showProduct(id){let p=products.find(x=>x.id===id);if(!p)return;$("#productDetail").innerHTML=`<div class="detail-image">${p.image?`<img src="${safe(p.image)}" alt="${safe(p.name)}">`:`<span style="font-size:75px">${p.icon||"✳"}</span>`}</div><div class="product-category">${safe(p.category)}</div><h2>${safe(p.name)}</h2><p class="detail-description">${safe(p.description||"Описание скоро появится.")}</p><div class="detail-buy"><strong class="price">${money(p.price)}</strong><button class="primary-btn" data-add="${safe(p.id)}">В корзину <span>＋</span></button></div>`;$("#overlay").classList.remove("hidden");$("#productModal").classList.remove("hidden")}
+$("#productGrid").addEventListener("click",e=>{let fav=e.target.closest("[data-fav]"),add=e.target.closest("[data-add]"),open=e.target.closest("[data-open]");if(fav){let id=fav.dataset.fav;favorites.includes(id)?favorites=favorites.filter(x=>x!==id):favorites.push(id);save();render()}else if(add)addCart(add.dataset.add);else if(open)showProduct(open.dataset.open)});
+document.addEventListener("click",e=>{let add=e.target.closest("[data-add]");if(add&&!$("#productGrid").contains(add)){addCart(add.dataset.add);closeAll()}let q=e.target.closest("[data-qty]");if(q){let item=cart.find(x=>x.id===q.dataset.qty);item.qty+=Number(q.dataset.delta);if(item.qty<=0)cart=cart.filter(x=>x!==item);save();renderCart()}});
+$("#searchToggle").onclick=()=>{$("#searchPanel").classList.toggle("show");if($("#searchPanel").classList.contains("show"))$("#searchInput").focus()};
+$("#searchInput").oninput=e=>{query=e.target.value;render()};$("#clearSearch").onclick=()=>{$("#searchInput").value="";query="";render()};
+$("#categories").onclick=e=>{let b=e.target.closest("[data-cat]");if(!b)return;category=b.dataset.cat;$$(".chip").forEach(x=>x.classList.toggle("active",x===b));render()};
+$("#sortBtn").onclick=()=>{sort=sort==="popular"?"cheap":sort==="cheap"?"expensive":"popular";$("#sortBtn").textContent=(sort==="cheap"?"Сначала дешевле":sort==="expensive"?"Сначала дороже":"Сначала популярные")+"⌄";render()};
+$("#heroShop").onclick=()=>$("#catalog").scrollIntoView({behavior:"smooth"});
+$("#cartTop").onclick=openCart;$("#overlay").onclick=closeAll;$$("[data-close]").forEach(b=>b.onclick=closeAll);
+$("#checkout").onclick=()=>toast(cart.length?"Это демонстрация — подключи оформление заказа отдельно":"Корзина пуста");
+$("#manageOpen").onclick=()=>{$("#overlay").classList.remove("hidden");$("#manageModal").classList.remove("hidden")};
+$("#productForm").onsubmit=async e=>{e.preventDefault();let f=e.currentTarget,fd=new FormData(f),file=fd.get("image"),img="";if(file&&file.size){if(file.size>1500000){toast("Изображение слишком большое (макс. 1,5 МБ)");return}img=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+let p={id:"custom_"+Date.now(),name:fd.get("name"),price:Number(fd.get("price")),category:fd.get("category"),description:fd.get("description"),image:img,icon:"✳"};localProducts.unshift(p);products=[...localProducts,...(window.DEFAULT_PRODUCTS||[])];save();f.reset();closeAll();render();toast("Товар сохранён на этом устройстве")};
+$("#exportProducts").onclick=()=>{let blob=new Blob([JSON.stringify(localProducts,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-products.json";a.click();URL.revokeObjectURL(a.href)};
+$("#resetProducts").onclick=()=>{if(confirm("Удалить все товары, добавленные через это окно?")){localProducts=[];products=[...(window.DEFAULT_PRODUCTS||[])];save();render();toast("Локальные товары удалены")}};
+$$(".nav-item").forEach(b=>b.onclick=()=>{let tab=b.dataset.tab;$$(".nav-item").forEach(x=>x.classList.toggle("active",x===b));if(tab==="cart")openCart();else if(tab==="favorites"){category="Все";query="";$("#searchInput").value="";let favs=products.filter(p=>favorites.includes(p.id));$("#resultsCount").textContent="Избранное";$("#productGrid").innerHTML=favs.map(p=>`<article class="product-card"><div class="product-image" data-open="${p.id}">${imageHTML(p)}<button class="heart liked" data-fav="${p.id}">♥</button></div><div class="product-info"><div class="product-name">${safe(p.name)}</div><div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-btn" data-add="${p.id}">＋</button></div></div></article>`).join("");$("#emptyState").classList.toggle("hidden",favs.length>0);$("#productGrid").classList.toggle("hidden",!favs.length);$("#catalog").scrollIntoView({behavior:"smooth"})}else if(tab==="profile")toast("Профиль можно подключить на следующем этапе");else{category="Все";query="";$$(".chip").forEach(x=>x.classList.toggle("active",x.dataset.cat==="Все"));render();window.scrollTo({top:0,behavior:"smooth"})}});
+render();
